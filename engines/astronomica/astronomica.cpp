@@ -2480,7 +2480,7 @@ public:
  bool pausedAudioObservation(Common::Array<uint32>&out){
   if(!isPlaying()||!isPaused()||getRate()!=Common::Rational(1,1))return false;
   AudioTrack*audio=nullptr;uint count=0;
-  for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)if((*it)->getTrackType()==Track::kTrackTypeAudio){audio=static_cast<AudioTrack*>(*it);++count;}
+  for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)if((*it)->getTrackType()==AstronomicaVideo::VideoDecoder::Track::kTrackTypeAudio){audio=static_cast<AudioTrack*>(*it);++count;}
   if(count!=1||!audio)return false;
   const bool ended=audio->endOfTrack(),paused=audio->isPaused(),sync=useAudioSync();
   const uint32 elapsed=audio->getRunningTime(),base=_lastTimeChange.msecs();
@@ -2641,10 +2641,10 @@ void AstronomicaEngine::dangerCustom(int operation, int mode) {
  }
  if (operation == 5) {
   DangerStep step;
-  step.actions.push_back({kDangerRange,0,602});
-  step.actions.push_back({kDangerCallback,0,1,600}); step.actions.push_back({kDangerCallback,1,13,510});
-  for (int id : {5,6,1}) step.actions.push_back({kDangerHide,id});
-  for (int id : {7,11,18}) step.actions.push_back({kDangerShow,id});
+  step.actions.push_back(DangerAction{kDangerRange,0,602});
+  step.actions.push_back(DangerAction{kDangerCallback,0,1,600}); step.actions.push_back(DangerAction{kDangerCallback,1,13,510});
+  for (int id : {5,6,1}) step.actions.push_back(DangerAction{kDangerHide,id});
+  for (int id : {7,11,18}) step.actions.push_back(DangerAction{kDangerShow,id});
   applyDangerStep(step);
  }
 }
@@ -7947,7 +7947,7 @@ public:
  }
  bool detachedAudioProperties(uint32 volume,int32 balance,uint32 type){
   if(isPlaying()||volume>255||balance<-128||balance>127||type!=uint32(Audio::Mixer::kPlainSoundType))return false;
-  uint count=0;for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)if((*it)->getTrackType()==Track::kTrackTypeAudio){
+  uint count=0;for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)if((*it)->getTrackType()==AstronomicaVideo::VideoDecoder::Track::kTrackTypeAudio){
    AudioTrack*a=static_cast<AudioTrack*>(*it);a->setVolume(byte(volume));a->setBalance(int8(balance));a->setSoundType(Audio::Mixer::kPlainSoundType);++count;
   }
   return count==1;
@@ -7955,7 +7955,7 @@ public:
  void retainStoppedSystemClock(uint32 ms){_lastTimeChange=Audio::Timestamp(ms);}
  uint32 resumeRawElapsed(){
   for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)
-   if((*it)->getTrackType()==Track::kTrackTypeAudio)return static_cast<AudioTrack*>(*it)->getRunningTime();
+   if((*it)->getTrackType()==AstronomicaVideo::VideoDecoder::Track::kTrackTypeAudio)return static_cast<AudioTrack*>(*it)->getRunningTime();
   return 0;
  }
  bool startFromSourceClock(const Common::Array<uint32>&h){
@@ -8173,6 +8173,7 @@ bool AstronomicaEngine::testP523SameCaptureExchange(const P523Capture&source,uin
  };
  struct Rollback {
   AstronomicaEngine*engine;P523DetachedMedia*held;bool installed=false;
+  Rollback(AstronomicaEngine*owner,P523DetachedMedia*media):engine(owner),held(media){}
   void restore(){if(!installed)return;p510SwapValue(engine->_movie,held->decoder);p510SwapSurface(engine->_movieFrame,held->presented);p510SwapSurface(engine->_background,held->background);p510SwapSurface(engine->_screen,held->composed);installed=false;}
   ~Rollback(){restore();}
  };
@@ -8275,6 +8276,7 @@ bool AstronomicaEngine::testP523TrustedState(const P523Capture&source,uint row){
  if(prepared.sourceOwner!=this)return false;
  struct Restore {
   AstronomicaEngine*engine;const P523Capture*source;P523TrustedPrepared*held;bool committed=false;
+  Restore(AstronomicaEngine*owner,const P523Capture*capture,P523TrustedPrepared*prepared):engine(owner),source(capture),held(prepared){}
   ~Restore(){
    if(committed){p510SwapValue(engine->_movie,held->media.decoder);p510SwapSurface(engine->_movieFrame,held->media.presented);p510SwapSurface(engine->_background,held->media.background);p510SwapSurface(engine->_screen,held->media.composed);}
    engine->_scene=source->scene;engine->_runner=source->runner;engine->_displayedImageName=source->displayedName;engine->applyP523CapturedScalars(source->header,source->privateState);
@@ -13740,13 +13742,13 @@ public:
  bool importClock(uint32 system,uint32 base,uint32 elapsed) { return importPausedTimeline(system,base,elapsed); }
  uint32 rawElapsed() {
   for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)
-   if((*it)->getTrackType()==Track::kTrackTypeAudio)return static_cast<AudioTrack*>(*it)->getRunningTime();
+   if((*it)->getTrackType()==AstronomicaVideo::VideoDecoder::Track::kTrackTypeAudio)return static_cast<AudioTrack*>(*it)->getRunningTime();
   return 0;
  }
  uint32 baseMillis() const { return _lastTimeChange.msecs(); }
  bool audioEnded() {
   for(auto it=getTrackListBegin();it!=getTrackListEnd();++it)
-   if((*it)->getTrackType()==Track::kTrackTypeAudio)return (*it)->endOfTrack();
+   if((*it)->getTrackType()==AstronomicaVideo::VideoDecoder::Track::kTrackTypeAudio)return (*it)->endOfTrack();
   return true;
  }
 };
