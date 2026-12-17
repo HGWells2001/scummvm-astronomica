@@ -3,10 +3,6 @@ __pycache__/
 .venv/
 .env
 .env.*
-work/fresh-20260913/scummvm/
-work/fresh-20260913/build/
-work/fresh-20260913/deps/
-work/fresh-20260913/fonts/
 *.exe
 *.dll
 *.pdb
@@ -29,5 +25,8 @@ GAMESTAT
 *.s04
 *.s[0-9][0-9]
 *.sav
-!outputs/astronomica-cleanroom/astronomica-play.ini
 userdata/
+
+/work/
+/build/
+BUILD_OUTPUT/

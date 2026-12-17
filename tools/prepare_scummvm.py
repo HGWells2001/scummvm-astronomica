@@ -5,7 +5,7 @@ import argparse,json,os,subprocess
 from install_engine import ROOT,install
 
 ap=argparse.ArgumentParser(description=__doc__)
-ap.add_argument('--destination',type=Path,default=ROOT/'work/fresh-20260913/scummvm')
+ap.add_argument('--destination',type=Path,default=ROOT/'work/scummvm')
 a=ap.parse_args();destination=a.destination.resolve()
 info=json.loads((ROOT/'SCUMMVM_BASE.json').read_text())
 if not destination.exists():

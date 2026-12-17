@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/scummvm/scummvm.git",
   "commit": "2085bcb368c19bc90f0190efcd56b9d58cd7fb5a",
-  "engine_directory": "outputs/astronomica-cleanroom/engine/astronomica",
+  "engine_directory": "engines/astronomica",
   "validated_executable_sha256": "693e41b7a2192595463c5c902981039606181cb8423f18dc9b629d11a948f046",
   "engine_sha256": {
     "advice.h": "fd9bccbc8c4e1c8a9a4debe63fdb925b5bbeeab7f4c335c3e7a98a3cba3fc694",
