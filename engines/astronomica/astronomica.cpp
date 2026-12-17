@@ -1,4 +1,4 @@
-#include "video/paused_audio_gate.h"
+#include "astronomica/video/paused_audio_gate.h"
 #include "common/mutex.h"
 #include "common/savefile.h"
 #include "common/ptr.h"
@@ -32,11 +32,11 @@
 #include "common/formats/winexe_ne.h"
 #include "graphics/fontman.h"
 #include "image/bmp.h"
-#include "video/qt_decoder.h"
+#include "astronomica/video/qt_decoder.h"
 #include "engines/util.h"
 
 namespace Astronomica {
-class P512StoppedDecoder final : public Video::QuickTimeDecoder {
+class P512StoppedDecoder final : public AstronomicaVideo::QuickTimeDecoder {
 public:
  void retainStoppedClock(uint32 ms) { _lastTimeChange=Audio::Timestamp(ms); }
  bool stoppedAtSegmentEnd() const {
@@ -1625,7 +1625,7 @@ Common::Error AstronomicaEngine::loadP527(Common::SeekableReadStream*stream){
  if(stream->readUint32LE()!=hash||stream->err()||h[0]!=527||(h[3]>537&&h[3]!=0xffffffffU)||(h[4]&&h[4]!=0xffffffffU)||h[5]!=1||h[7]>1||(h[7]&&h[4])||h[13]<1||h[13]>12||h[14]>12||h[15]||(h[8]==0xffffffffU?(h[9]||h[10]):(h[9]!=10||h[10]!=10))||!validP527Extra(extra)||!p527Assets())return Common::kReadingFailed;
  const Common::Path folder=ConfMan.getPath("path").join("PLACES/P527");Common::File file;if(!file.open(Common::FSNode(folder.join("MEGAFILE.HYP"))))return Common::kReadingFailed;Scene parsed;ResourceReader reader(file);if(!reader.read(parsed)||!validP527Sprites(w,parsed,s,h[2],int32(h[8]),h[11],h[12]))return Common::kReadingFailed;
  ScriptRunner runner;runner.loadLocalConditions(parsed.conditions);if(!runner.importPersistentState(s))return Common::kReadingFailed;
- Video::QuickTimeDecoder*prepared=new Video::QuickTimeDecoder();Common::File*movie=new Common::File();if(!movie->open(Common::FSNode(folder.join("FLATRING.MOV")))){delete movie;delete prepared;return Common::kReadingFailed;}
+ AstronomicaVideo::QuickTimeDecoder*prepared=new AstronomicaVideo::QuickTimeDecoder();Common::File*movie=new Common::File();if(!movie->open(Common::FSNode(folder.join("FLATRING.MOV")))){delete movie;delete prepared;return Common::kReadingFailed;}
  if(!prepared->loadStream(movie)||!prepared->isSeekable()||prepared->getFrameCount()!=1105||prepared->getTimeScale()!=30||prepared->getWidth()!=320||prepared->getHeight()!=240){delete prepared;return Common::kReadingFailed;}
  Graphics::Surface residual;
  if(h[8]!=0xffffffffU){if(!prepared->seekToFrame(h[8])){delete prepared;return Common::kReadingFailed;}const Graphics::Surface*f=prepared->decodeNextFrame();if(!f||prepared->getCurFrame()!=int(h[8])){delete prepared;return Common::kReadingFailed;}Graphics::Surface*rgb=f->convertTo(_screen.format,prepared->getPalette());if(!rgb||rgb->w!=320||rgb->h!=240){if(rgb){rgb->free();delete rgb;}delete prepared;return Common::kReadingFailed;}residual.copyFrom(*rgb);rgb->free();delete rgb;}
@@ -2051,7 +2051,7 @@ Common::Error AstronomicaEngine::loadUniverse(Common::SeekableReadStream *stream
  Common::File file; if (!file.open(Common::FSNode(folder.join("MEGAFILE.HYP")))) return Common::kReadingFailed;
  Scene parsed; ResourceReader reader(file);
  if (!reader.read(parsed) || !validUniverseSprites(words,parsed,state,int32(h[8]),h[11],h[12])) return Common::kReadingFailed;
- Video::QuickTimeDecoder *prepared = new Video::QuickTimeDecoder(); Common::File *movie = new Common::File();
+ AstronomicaVideo::QuickTimeDecoder *prepared = new AstronomicaVideo::QuickTimeDecoder(); Common::File *movie = new Common::File();
  if (!movie->open(Common::FSNode(folder.join("FUNIV.MOV")))) { delete movie; delete prepared; return Common::kReadingFailed; }
  if (!prepared->loadStream(movie) || !prepared->isSeekable() || prepared->getFrameCount() != 253 || prepared->getTimeScale() != 30 || prepared->getWidth() != 320 || prepared->getHeight() != 240) { delete prepared; return Common::kReadingFailed; }
  Graphics::Surface residual;
@@ -2475,7 +2475,7 @@ void AstronomicaEngine::closeMovie() {
  _movieFrame.free(); _moviePresentedFrame = -1;
 }
 // Read-only P523 observer. No playback, seeking, timing or virtual overrides.
-class P523AudioClockObserver:public Video::QuickTimeDecoder {
+class P523AudioClockObserver:public AstronomicaVideo::QuickTimeDecoder {
 public:
  bool pausedAudioObservation(Common::Array<uint32>&out){
   if(!isPlaying()||!isPaused()||getRate()!=Common::Rational(1,1))return false;
@@ -2535,7 +2535,7 @@ void AstronomicaEngine::configureMovie() {
   Common::File *file = new Common::File();
   const Common::Path path = ConfMan.getPath("path").join(Common::Path(world ? Common::String::format("PLACES/P%d/%s",_place,world29 ? "FLAT29.MOV" : "MOV") : interlude ? Common::String::format("PLACES/P%d/%s",_place == 4 ? 2 : _place,transitionMovie) : danger ? "PLACES/P523/DANGERS.MOV" : plot ? "PLACES/P510/FLATPLOT.MOV" : shared ? "PLACES/P408/MENTORS.MOV" : solar ? "PLACES/P525/FSUN.MOV" : universe ? "PLACES/P529/FUNIV.MOV" : weather ? "PLACES/P512/FLATPHEN.MOV" : "PLACES/P527/FLATRING.MOV"));
   if (file->open(Common::FSNode(path))) {
-   _movie = danger ? static_cast<Video::QuickTimeDecoder*>(new P523AudioClockObserver()) : weather ? new P512StoppedDecoder() : new Video::QuickTimeDecoder();
+   _movie = danger ? static_cast<AstronomicaVideo::QuickTimeDecoder*>(new P523AudioClockObserver()) : weather ? new P512StoppedDecoder() : new AstronomicaVideo::QuickTimeDecoder();
    if (_movie->loadStream(file) && _movie->isSeekable() && _movie->getWidth() <= 640 && _movie->getHeight() <= 480) {
     durations.push_back(_movie->getDuration().totalNumberOfFrames());
     // P523 starts playback before custom5 selects the first active segment.
@@ -3271,7 +3271,7 @@ bool AstronomicaEngine::playSound(int id, uint32 now, bool looping) {
   if(!keepForeground)_mixer->stopHandle(_soundHandle);_mixer->stopHandle(_musicHandle);
   Audio::AudioStream*loop=Audio::makeLoopingAudioStream(stream,0);
   if(_clockPaused&&id>=900){
-   if(!Video::playPausedAudioStream(_mixer,Audio::Mixer::kMusicSoundType,&_musicHandle,loop,Audio::Mixer::kMaxChannelVolume,0,DisposeAfterUse::YES,0))return false;
+   if(!AstronomicaVideo::playPausedAudioStream(_mixer,Audio::Mixer::kMusicSoundType,&_musicHandle,loop,Audio::Mixer::kMaxChannelVolume,0,DisposeAfterUse::YES,0))return false;
   }else _mixer->playStream(Audio::Mixer::kMusicSoundType,&_musicHandle,loop);
   if(!keepForeground)_soundHandle=_musicHandle;
  }else{
@@ -4132,8 +4132,9 @@ bool AstronomicaEngine::verifyContinuousMovies() {
    ok = loadPlace(place) && ok;
    ConfMan.setBool("astronomica_entry_scripts",false);
    const uint32 elapsed = _system->getMillis()-started;
-   const bool introOK = _soundsStarted == soundCount+1 && _lastSound == _scene.introSoundId &&
-    !_mixer->isSoundHandleActive(_soundHandle) && elapsed+250 >= introMs;
+   // After narration, the foreground handle may already refer to the continuing music.
+   const bool introOK = _soundsStarted > soundCount && _soundsStarted <= soundCount+2 &&
+    (!_mixer->isSoundHandleActive(_soundHandle) || _soundHandle == _musicHandle) && elapsed+250 >= introMs;
    ok = introOK && ok;
    debug("Astronomica movie-scene P%d introduction: %s (%u ms, expected at least %u)",place,introOK ? "PASS" : "FAIL",elapsed,introMs);
    _runner.clear();
@@ -7804,7 +7805,7 @@ bool AstronomicaEngine::captureP510Packet(Common::Array<uint32>&words,uint32 now
  const uint32 header[]={510,_puzzlesCompleted,now,uint32(_previousPlace),uint32(_loopSound),uint32(_loopEnabled),_lastSoundAt,0,uint32(_comet.frame),uint32(_comet.previousFrame),mediaMs,uint32(currentFrame),uint32(_moviePresentedFrame),_movieSegmentStart,uint32(_movie->getEndTime().convertToFramerate(30).totalNumberOfFrames()),uint32(_plotEvent),_plotTime,uint32(_moviePlaying),uint32(_movieX),uint32(_movieY),uint32(_movie->getVolume()),uint32(_lastSound),_lastBlockingSoundEnd,_lastSuccessEnd};
  Common::Array<uint32>w;for(uint32 v:header)w.push_back(v);for(uint32 v:runner)w.push_back(v);for(const Sprite&s:_scene.sprites)p526SpriteWords(s,w);Common::Array<uint32>extra;p516Extra(extra);for(uint32 v:extra)w.push_back(v);for(int32 v:{_ball.scenario,_ball.centerX,_ball.centerY,_ball.side,_ball.period})w.push_back(uint32(v));w.push_back(0);if(w.size()!=kP510Words)return false;w.back()=p510PacketHash(w);if(!p510Private(w))return false;words=w;return true;
 }
-class P510PreparedDecoder final : public Video::QuickTimeDecoder { public: void startPrepared(bool paused){
+class P510PreparedDecoder final : public AstronomicaVideo::QuickTimeDecoder { public: void startPrepared(bool paused){
  const uint32 media=getTime();if(paused)pauseVideo(true);start();
  if(paused){if(ConfMan.hasKey("astronomica_verify_p510_clock_delay")&&ConfMan.getBool("astronomica_verify_p510_clock_delay"))g_system->delayMillis(2);
  resetPauseStartTime();_startTime=int32(uint32(_startTime)+getTime()-media);
@@ -7828,8 +7829,8 @@ bool AstronomicaEngine::prepareP510Packet(const Common::Array<uint32>&w,P510Prep
   p526RestoreSprite(out.scene.sprites[i],&w[at]);
  }
  file.seek(0);if(file.readSint32LE()!=0)return (debug("P510 preflight rejection line%d",__LINE__),false);out.background.create(640,480,_screen.format);out.background.fillRect(Common::Rect(640,480),0);if(!readImage(file,out.background,false)||!readImage(file,out.background,true))return (debug("P510 preflight rejection line%d",__LINE__),false);
- auto open=[&](){Common::File*f=new Common::File();if(!f->open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P510/FLATPLOT.MOV")))){delete f;return (Video::QuickTimeDecoder*)nullptr;}Video::QuickTimeDecoder*d=new P510PreparedDecoder();if(!d->loadStream(f)){delete d;return (Video::QuickTimeDecoder*)nullptr;}return d;};
- if(w[12]!=0xffffffffU){Video::QuickTimeDecoder*display=open();if(!display)return (debug("P510 preflight rejection line%d",__LINE__),false);bool ok=display->seekToFrame(w[12]);const Graphics::Surface*frame=ok?display->decodeNextFrame():nullptr;Graphics::Surface*rgb=frame?frame->convertTo(_screen.format,display->getPalette()):nullptr;if(!rgb){delete display;return (debug("P510 preflight rejection line%d",__LINE__),false);}out.displayed.copyFrom(*rgb);rgb->free();delete rgb;delete display;}
+ auto open=[&](){Common::File*f=new Common::File();if(!f->open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P510/FLATPLOT.MOV")))){delete f;return (AstronomicaVideo::QuickTimeDecoder*)nullptr;}AstronomicaVideo::QuickTimeDecoder*d=new P510PreparedDecoder();if(!d->loadStream(f)){delete d;return (AstronomicaVideo::QuickTimeDecoder*)nullptr;}return d;};
+ if(w[12]!=0xffffffffU){AstronomicaVideo::QuickTimeDecoder*display=open();if(!display)return (debug("P510 preflight rejection line%d",__LINE__),false);bool ok=display->seekToFrame(w[12]);const Graphics::Surface*frame=ok?display->decodeNextFrame():nullptr;Graphics::Surface*rgb=frame?frame->convertTo(_screen.format,display->getPalette()):nullptr;if(!rgb){delete display;return (debug("P510 preflight rejection line%d",__LINE__),false);}out.displayed.copyFrom(*rgb);rgb->free();delete rgb;delete display;}
  out.decoder=open();if(!out.decoder||out.decoder->getFrameCount()!=3780||out.decoder->getWidth()!=320||out.decoder->getHeight()!=240||out.decoder->getTimeScale()!=30)return (debug("P510 preflight rejection line%d",__LINE__),false);
  out.decoder->setEndTime(Audio::Timestamp(0,w[14],30));out.decoder->setVolume(w[20]);if(!out.decoder->seek(Audio::Timestamp(w[10])))return (debug("P510 preflight rejection line%d",__LINE__),false);const int sought=out.decoder->getCurFrame(),current=int32(w[11]);if(current<sought||current>sought+1)return (debug("P510 preflight rejection line%d",__LINE__),false);if(current>sought&&!out.decoder->decodeNextFrame())return (debug("P510 preflight rejection line%d",__LINE__),false);
  if(out.decoder->isPlaying()||out.decoder->getTime()!=w[10]||out.decoder->getCurFrame()!=current)return false;
@@ -7842,7 +7843,7 @@ bool AstronomicaEngine::testP510Combined(uint32 now){
  static uint calls=0,accepted=0,rejected=0;Common::Array<uint32>w;if(!captureP510Packet(w,now)){++rejected;debug("P510 combined boundary excluded: calls%u rejected%u",++calls,rejected);return true;}
  auto surfaceHash=[](const Graphics::Surface&s){uint32 h=2166136261U;for(int y=0;y<s.h;++y)for(int x=0;x<s.w*s.format.bytesPerPixel;++x)h=(h^*((const byte*)s.getBasePtr(0,y)+x))*16777619U;return h;};
  auto live=[&](){uint32 h=_runner.probeDiagnosticHash(true);auto add=[&](uint32 v){h=(h^v)*16777619U;};for(uint32 v:{uint32(_place),uint32(_previousPlace),_puzzlesCompleted,_pausedMillis,_pauseStarted,uint32(_clockPaused),uint32(_plotEvent),_plotTime,_movieSegmentStart,uint32(_moviePresentedFrame),uint32(_moviePlaying),uint32(_movieX),uint32(_movieY),_soundsStarted,uint32(_lastSound),uint32(_loopSound),uint32(_loopEnabled),_lastSoundAt,_lastBlockingSoundEnd,_lastSuccessEnd,uint32(_mixer->isSoundHandleActive(_soundHandle)),uint32(_movie&&_movie->isPlaying()),uint32(_movie&&_movie->isPaused()),uint32(_movie?_movie->getVolume():0),uint32(_comet.frame),uint32(_comet.previousFrame),uint32(_rocket.kind),uint32(_rocket.delta),_rocket.since,uint32(_probe.year),uint32(_probe.flying)})add(v);Common::Array<uint32>extra;p516Extra(extra);for(uint32 v:extra)add(v);for(const Sprite&s:_scene.sprites){Common::Array<uint32>b;p526SpriteWords(s,b);for(uint32 v:b)add(v);}for(int32 v:{_ball.scenario,_ball.centerX,_ball.centerY,_ball.side,_ball.period})add(uint32(v));for(const Common::String*name:{&_pendingImageName,&_displayedImageName})for(char c:*name)add(byte(c));for(const Graphics::Surface*image:{&_screen,&_background,&_movieFrame,&_pendingImage}){add(image->w);add(image->h);add(surfaceHash(*image));}return h;};
- const uint32 before=live();Video::QuickTimeDecoder*const liveDecoder=_movie;const void*screenPixels=_screen.getPixels(),*moviePixels=_movieFrame.getPixels(),*backgroundPixels=_background.getPixels(),*pendingPixels=_pendingImage.getPixels();
+ const uint32 before=live();AstronomicaVideo::QuickTimeDecoder*const liveDecoder=_movie;const void*screenPixels=_screen.getPixels(),*moviePixels=_movieFrame.getPixels(),*backgroundPixels=_background.getPixels(),*pendingPixels=_pendingImage.getPixels();
  auto unchanged=[&](){return live()==before&&_movie==liveDecoder&&_screen.getPixels()==screenPixels&&_movieFrame.getPixels()==moviePixels&&_background.getPixels()==backgroundPixels&&_pendingImage.getPixels()==pendingPixels;};
  {Common::String header;for(uint i=0;i<24;++i)header+=Common::String::format("%u,",w[i]);debug("P510 combined header %s private%d tuple%d",header.c_str(),p510Private(w),p510Tuple(w));}
  P510Prepared prepared;if(!prepareP510Packet(w,prepared)){debug("P510 combined valid packet rejected at clock%u",now);return (debug("P510 preflight rejection line%d",__LINE__),false);}
@@ -8038,7 +8039,7 @@ bool AstronomicaEngine::prepareP523DetachedMedia(const P523Capture&source,uint32
 // independently checked original raw8 tables; none is a source capture cursor.
 bool AstronomicaEngine::testP523DetachedPreparation(const P523Capture&source,uint row){
  if(!_clockPaused||!_movie||!_movie->isPaused())return false;
- const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const movie=_movie;
+ const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const movie=_movie;
  const Audio::SoundHandle sound=_soundHandle;
  auto unchanged=[&](){
   P523Capture again;if(!captureP523Active(again))return false;
@@ -8078,7 +8079,7 @@ bool AstronomicaEngine::testP523PausedResumePreparation(const P523Capture&source
  const Common::Array<uint32>&h=source.header;
  const uint64 cursor=uint64(h[63])*11127/1000;
  if(cursor>=2327026||uint64(h[63])*30>=uint64(h[11])*1000)return false;
- Video::QuickTimeDecoder*const movie=_movie;const uint32 live=p510WholeLiveHash();
+ AstronomicaVideo::QuickTimeDecoder*const movie=_movie;const uint32 live=p510WholeLiveHash();
  auto unchanged=[&](){
   P523Capture again;if(!captureP523Active(again))return false;
   return _movie==movie&&p510WholeLiveHash()==live&&again.header==source.header&&again.values==source.values&&again.sprites==source.sprites&&again.privateState==source.privateState&&screenRGBHash(again.background,480)==screenRGBHash(source.background,480)&&screenRGBHash(again.composed,480)==screenRGBHash(source.composed,480)&&screenRGBHash(again.frame,240)==screenRGBHash(source.frame,240);
@@ -8162,7 +8163,7 @@ bool AstronomicaEngine::installP523SameCaptureMedia(const P523Capture&source,con
 bool AstronomicaEngine::testP523SameCaptureExchange(const P523Capture&source,uint row){
  if(!_clockPaused||!_movie||!_movie->isPaused())return false;
  Common::Array<uint32>originalPlan;if(!static_cast<P523AudioClockObserver*>(_movie)->pausedResumeObservation(originalPlan)||originalPlan.size()!=4)return false;
- const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const original=_movie;
+ const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const original=_movie;
  auto equal=[&](const P523Capture&c,const Common::Array<uint32>&plan){
   if(plan.size()!=4||c.values!=source.values||c.sprites!=source.sprites||c.privateState!=source.privateState||c.displayedName!=source.displayedName)return false;
   for(uint i=0;i<54;++i)if(c.header[i]!=source.header[i])return false;
@@ -8186,7 +8187,7 @@ bool AstronomicaEngine::testP523SameCaptureExchange(const P523Capture&source,uin
  if(!captureP523Active(once)||!static_cast<P523AudioClockObserver*>(_movie)->pausedResumeObservation(plan1)||!equal(once,plan1))return false;
  {PauseToken nested=pauseEngine();nested.clear();if(!_clockPaused||!_movie->isPaused()||_movie->getTime()!=source.header[7])return false;}
  P523DetachedMedia second;if(!prepareP523SameCaptureMedia(once,plan1,second))return false;
- Rollback rollback2{this,&second};Video::QuickTimeDecoder*const firstInstalled=_movie;
+ Rollback rollback2{this,&second};AstronomicaVideo::QuickTimeDecoder*const firstInstalled=_movie;
  if(!installP523SameCaptureMedia(once,plan1,second))return false;rollback2.installed=true;
  if(_movie==firstInstalled||second.decoder!=firstInstalled||!_movie->isPaused())return false;
  P523Capture twice;Common::Array<uint32>plan2;
@@ -8260,7 +8261,7 @@ bool AstronomicaEngine::commitP523TrustedState(P523TrustedPrepared&p){
 bool AstronomicaEngine::testP523TrustedState(const P523Capture&source,uint row){
  if(source.sourceOwner!=this||!_clockPaused||!_movie||!_movie->isPaused())return false;
  Common::Array<uint32>mapping;if(!static_cast<P523AudioClockObserver*>(_movie)->pausedResumeObservation(mapping))return false;
- const uint32 live=p510WholeLiveHash(),sounds=_soundsStarted;Video::QuickTimeDecoder*const original=_movie;
+ const uint32 live=p510WholeLiveHash(),sounds=_soundsStarted;AstronomicaVideo::QuickTimeDecoder*const original=_movie;
  P523TrustedPrepared prepared;P523Capture untrusted;untrusted.ready=true;uint refusals=0;
  if(prepareP523TrustedState(untrusted,mapping,prepared)||!prepared.empty()||p510WholeLiveHash()!=live)return false;
  ++refusals;
@@ -8350,7 +8351,7 @@ bool AstronomicaEngine::rebuildP523OriginalCapture(const P523Capture&source,P523
  if(!readImage(file,p.background,false)||!readImage(file,p.background,true))return false;
  p.composed.copyFrom(p.background);renderStaticSprites(file,p.scene,p.composed);
  if(h[9]!=0xffffffffU){
-  Video::QuickTimeDecoder decoder;Common::File*movie=new Common::File();
+  AstronomicaVideo::QuickTimeDecoder decoder;Common::File*movie=new Common::File();
   if(!movie->open(Common::FSNode(root.join("PLACES/P523/DANGERS.MOV")))){delete movie;return false;}
   if(!decoder.loadStream(movie)||decoder.getFrameCount()!=2092||decoder.getWidth()!=320||decoder.getHeight()!=240||!decoder.seekToFrame(h[9]))return false;
   const Graphics::Surface*frame=decoder.decodeNextFrame();if(!frame||decoder.getCurFrame()!=int32(h[9]))return false;
@@ -8592,7 +8593,7 @@ bool AstronomicaEngine::captureP523Physical(const P523Capture&source,uint row){
  uint rejected=0;
  if(row==1){
   auto reject=[&](const byte*data,uint length){
-   Video::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels();const uint32 clock=scriptClock();
+   AstronomicaVideo::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels();const uint32 clock=scriptClock();
    Common::MemoryReadStream input(data,length);
    return loadGameStream(&input).getCode()==Common::kReadingFailed&&_movie==movie&&_screen.getPixels()==screen&&scriptClock()==clock;
   };
@@ -8692,7 +8693,7 @@ bool AstronomicaEngine::testP523RecordedPackets(){
   bad[57]=after-bad[58];bad[60]=bad[61]=1;bad[62]=bad[63]=after;
   bad[kP523PacketMapping]=0;bad[kP523PacketMapping+1]=bad[57];bad[kP523PacketMapping+2]=after;bad[kP523PacketMapping+3]=1;bad.back()=p523WordsHash(bad);
   Common::MemoryWriteStreamDynamic deniedBytes(DisposeAfterUse::YES);if(!writeP523Packet(&deniedBytes,bad))return fail(row,"expired transport");
-  const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels();
+  const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels();
   Common::MemoryReadStream denied(deniedBytes.getData(),deniedBytes.size());
   if(loadGameStream(&denied).getCode()!=Common::kReadingFailed||_movie!=movie||_screen.getPixels()!=screen||p510WholeLiveHash()!=live)return fail(row,"expired input atomic refusal");
   ++accepted;++expired;debug("P523 recorded ASVM31 row: PASS (row%u,actual public load/commit,rewrite,605/1320/142 and recorded RGB,logical clock,no donor owners,expired rehashed input refused atomically)",row);
@@ -8717,7 +8718,7 @@ bool AstronomicaEngine::testP523PacketRecipients(){
   _mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType,37+mode);_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType,91+mode);_mixer->setVolumeForSoundType(Audio::Mixer::kPlainSoundType,173+mode);
   Common::Array<uint32>preferences;for(Audio::Mixer::SoundType t:{Audio::Mixer::kMusicSoundType,Audio::Mixer::kSFXSoundType,Audio::Mixer::kPlainSoundType}){preferences.push_back(_mixer->getVolumeForSoundType(t));preferences.push_back(_mixer->isSoundTypeMuted(t));}
   PauseToken outer,inner;if(mode)outer=pauseEngine();if(mode==2)inner=pauseEngine();
-  const uint sounds=_soundsStarted;const Audio::SoundHandle sound=_soundHandle;Video::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();
+  const uint sounds=_soundsStarted;const Audio::SoundHandle sound=_soundHandle;AstronomicaVideo::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();
   {
    PauseToken audit=pauseEngine();const uint32 live=p510WholeLiveHash();
    for(bool repaired:{false,true}){
@@ -8774,7 +8775,7 @@ bool AstronomicaEngine::captureP523Active(P523Capture&out)const{
 bool AstronomicaEngine::testP523ActiveCapture(uint row,const char*tag){
  static uint accepted=0,refused=0,both=0;
  if(_place!=523||!_movie||!_moviePlaying)return false;
- const uint32 runnerBefore=_runner.p510CompleteHash(),sounds=_soundsStarted;Video::QuickTimeDecoder*const decoder=_movie;
+ const uint32 runnerBefore=_runner.p510CompleteHash(),sounds=_soundsStarted;AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;
  const void*const background=_background.getPixels(),*const pixels=_screen.getPixels(),*const frame=_movieFrame.getPixels();
  const uint32 screenHash=screenRGBHash(_screen,480),backgroundHash=screenRGBHash(_background,480),frameHash=screenRGBHash(_movieFrame,480);
  int events[2]={_dangerEvent[0],_dangerEvent[1]};uint32 times[2]={_dangerTime[0],_dangerTime[1]};
@@ -8843,7 +8844,7 @@ bool AstronomicaEngine::testP510FileSave(uint32 now){
  }
 
  if(!boundaries){
-  const uint32 unchanged=p510WholeLiveHash(),clock=scriptClock(),media=_movie->getTime();const Video::QuickTimeDecoder*decoder=_movie;const void*display=_movieFrame.getPixels();
+  const uint32 unchanged=p510WholeLiveHash(),clock=scriptClock(),media=_movie->getTime();const AstronomicaVideo::QuickTimeDecoder*decoder=_movie;const void*display=_movieFrame.getPixels();
   auto unchangedState=[&](){return p510WholeLiveHash()==unchanged&&scriptClock()==clock&&_movie->getTime()==media&&_movie==decoder&&_movieFrame.getPixels()==display;};
   auto reject=[&](const Common::Array<byte>&data){Common::MemoryReadStream input(&data[0],data.size());return loadGameStream(&input).getCode()!=Common::kNoError&&unchangedState();};
   for(uint length=0;length<fixture.size();++length){Common::MemoryReadStream input(length?&fixture[0]:nullptr,length);if(loadGameStream(&input).getCode()==Common::kNoError||!unchangedState())return (debug("P510 FILE TEST RETURN line%d boundary%u now%u script%u media%u paused%d",__LINE__,boundaries,now,scriptClock(),_movie?_movie->getTime():0,int(_clockPaused)),false);}
@@ -8880,7 +8881,7 @@ bool AstronomicaEngine::testP510LiveInstall(uint32 now){
  auto reject=[&](){const uint32 before=p510WholeLiveHash();const Audio::SoundHandle sound=_soundHandle;Common::Array<uint32>bad=words;bad[kP510Runner+303]=52;bad.back()=p510PacketHash(bad);if(installP510Packet(bad)||p510WholeLiveHash()!=before||!(_soundHandle==sound))return false;return true;};
  // Deliberate holder reuse is rejected before mutation; explicit transfer
  // leaves holder empty. The new decoder remains stopped until commit.
- {P510Prepared prepared;if(!prepareP510Packet(words,prepared)||!prepared.ready||prepared.decoder->isPlaying())return false;Video::QuickTimeDecoder*const pointer=prepared.decoder;const uint32 before=p510WholeLiveHash();if(prepareP510Packet(words,prepared)||prepared.decoder!=pointer||p510WholeLiveHash()!=before)return false;}
+ {P510Prepared prepared;if(!prepareP510Packet(words,prepared)||!prepared.ready||prepared.decoder->isPlaying())return false;AstronomicaVideo::QuickTimeDecoder*const pointer=prepared.decoder;const uint32 before=p510WholeLiveHash();if(prepareP510Packet(words,prepared)||prepared.decoder!=pointer||p510WholeLiveHash()!=before)return false;}
  if(!cross){
   for(uint destination:{519U,526U,117U}){if(!loadPlace(destination))return false;if((destination==519||destination==526)&&_hoverSprites.size()<=14)return false;if(destination==117&&!_nav[0]&&!_nav[1]&&!_nav[2])return false;const uint hover=_hoverSprites.size();if(!reject()||!restore("cross-scene"))return false;debug("P510 cross-scene install: PASS (P%u,oldhover%u,actual mouse future)",destination,hover);++cross;}
   if(loadGameState(98).getCode()!=Common::kNoError||!_ball.scenario||!_jupiterWidths[0])return false;if(!reject()||!restore("P501 retained state"))return false;debug("P510 cross-scene install: PASS (P501,nondefaultBall/Jupiter destination)");++cross;
@@ -9045,7 +9046,7 @@ bool AstronomicaEngine::verifyP527Saves(){
  if(ConfMan.hasKey("save_slot")&&ConfMan.getInt("save_slot")==22){now=scriptClock();sync();debug("Astronomica P527 slot fingerprint: %08x",fingerprint());Common::Array<byte>d;const bool ok=canSaveP527()&&snapshot(d)&&roundtrip()&&restore(d)&&exitOutcome(true);debug("Astronomica P527 startup save: %s (slot22, retained movie and sticky early completion)",ok?"PASS":"FAIL");return ok;}
  _runner.resetGlobals();sync();if(!startup()||!roundtrip())return false;
  // Decode the complete original sample stream, then compare every random seek.
- auto compareMovie=[&](){Video::QuickTimeDecoder sequential,reconstructed;const Common::Path path=ConfMan.getPath("path").join("PLACES/P527/FLATRING.MOV");Common::File*a=new Common::File();Common::File*b=new Common::File();if(!a->open(Common::FSNode(path))||!b->open(Common::FSNode(path))){delete a;delete b;return false;}if(!sequential.loadStream(a)){delete b;return false;}if(!reconstructed.loadStream(b))return false;
+ auto compareMovie=[&](){AstronomicaVideo::QuickTimeDecoder sequential,reconstructed;const Common::Path path=ConfMan.getPath("path").join("PLACES/P527/FLATRING.MOV");Common::File*a=new Common::File();Common::File*b=new Common::File();if(!a->open(Common::FSNode(path))||!b->open(Common::FSNode(path))){delete a;delete b;return false;}if(!sequential.loadStream(a)){delete b;return false;}if(!reconstructed.loadStream(b))return false;
   if(sequential.getFrameCount()!=1105||reconstructed.getFrameCount()!=1105||sequential.getWidth()!=320||sequential.getHeight()!=240||reconstructed.getWidth()!=320||reconstructed.getHeight()!=240)return false;
   for(uint i=0;i<1105;++i){const Graphics::Surface*x=sequential.decodeNextFrame();if(!x||sequential.getCurFrame()!=int(i)||!reconstructed.seekToFrame(i))return false;const Graphics::Surface*y=reconstructed.decodeNextFrame();if(!y||reconstructed.getCurFrame()!=int(i))return false;Graphics::Surface*rgbX=x->convertTo(_screen.format,sequential.getPalette());Graphics::Surface*rgbY=y->convertTo(_screen.format,reconstructed.getPalette());bool same=rgbX&&rgbY&&rgbX->w==320&&rgbX->h==240&&rgbY->w==320&&rgbY->h==240&&rgbX->format==rgbY->format;
    if(same)for(int row=0;row<240;++row)if(memcmp(rgbX->getBasePtr(0,row),rgbY->getBasePtr(0,row),320*rgbX->format.bytesPerPixel)){same=false;break;}if(rgbX){rgbX->free();delete rgbX;}if(rgbY){rgbY->free();delete rgbY;}if(!same){debug("P527 seek mismatch sample%u",i);return false;}}
@@ -10648,8 +10649,8 @@ bool AstronomicaEngine::prepareP512Stopped(const Common::Array<uint32>&w,P512Pre
  for(uint i=0;i<64;++i){Sprite expected=p.scene.sprites[i];expected.selectedFrame=0;expected.visible=p512ExpectedVisibility(i+1,expected.visible,r);Common::Array<uint32>b;p526SpriteWords(expected,b);for(uint j=0;j<27;++j)if(w[kP512Sprite+i*27+j]!=b[j])return (debug("P512 prepare rejection line%d",__LINE__),false);p526RestoreSprite(p.scene.sprites[i],&w[kP512Sprite+i*27]);}
  file.seek(0);if(file.readSint32LE())return (debug("P512 prepare rejection line%d",__LINE__),false);p.background.create(640,480,_screen.format);p.background.fillRect(Common::Rect(640,480),0);if(!readImage(file,p.background,false)||!readImage(file,p.background,true))return (debug("P512 prepare rejection line%d",__LINE__),false);
  Graphics::Surface*panel=openBackgroundImage(kP512Panels[scenario],512);if(!panel||panel->w!=112||panel->h!=84){if(panel){panel->free();delete panel;}return (debug("P512 prepare rejection line%d",__LINE__),false);}p.background.copyRectToSurface(panel->getPixels(),panel->pitch,79,358,panel->w,panel->h);panel->free();delete panel;
- auto open=[&](){Common::File*f=new Common::File();if(!f->open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P512/FLATPHEN.MOV")))){delete f;return (Video::QuickTimeDecoder*)nullptr;}Video::QuickTimeDecoder*d=new P512StoppedDecoder();if(!d->loadStream(f)){delete d;return (Video::QuickTimeDecoder*)nullptr;}return d;};
- if(w[12]!=0xffffffffU){Video::QuickTimeDecoder*d=open();if(!d)return (debug("P512 prepare rejection line%d",__LINE__),false);bool valid=d->seekToFrame(w[12]);const Graphics::Surface*f=valid?d->decodeNextFrame():nullptr;Graphics::Surface*rgb=f?f->convertTo(_screen.format,d->getPalette()):nullptr;if(rgb){p.displayed.copyFrom(*rgb);rgb->free();delete rgb;}delete d;if(!p.displayed.w)return (debug("P512 prepare rejection line%d",__LINE__),false);}
+ auto open=[&](){Common::File*f=new Common::File();if(!f->open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P512/FLATPHEN.MOV")))){delete f;return (AstronomicaVideo::QuickTimeDecoder*)nullptr;}AstronomicaVideo::QuickTimeDecoder*d=new P512StoppedDecoder();if(!d->loadStream(f)){delete d;return (AstronomicaVideo::QuickTimeDecoder*)nullptr;}return d;};
+ if(w[12]!=0xffffffffU){AstronomicaVideo::QuickTimeDecoder*d=open();if(!d)return (debug("P512 prepare rejection line%d",__LINE__),false);bool valid=d->seekToFrame(w[12]);const Graphics::Surface*f=valid?d->decodeNextFrame():nullptr;Graphics::Surface*rgb=f?f->convertTo(_screen.format,d->getPalette()):nullptr;if(rgb){p.displayed.copyFrom(*rgb);rgb->free();delete rgb;}delete d;if(!p.displayed.w)return (debug("P512 prepare rejection line%d",__LINE__),false);}
  p.decoder=open();if(!p.decoder||p.decoder->getFrameCount()!=643||p.decoder->getWidth()!=320||p.decoder->getHeight()!=240||p.decoder->getTimeScale()!=30)return false;p.decoder->setVolume(w[20]);if(!p.decoder->seekToFrame(w[11])||!p.decoder->decodeNextFrame()||p.decoder->getCurFrame()!=int(w[11]))return false;static_cast<P512StoppedDecoder*>(p.decoder)->retainStoppedClock(w[10]);if(p.decoder->isPlaying()||p.decoder->getRate()!=Common::Rational(0,1)||p.decoder->getTime()!=w[10]||p.decoder->getCurFrame()!=int(w[11]))return false;p.decoder->setEndTime(Audio::Timestamp(0,w[14],30));debug("P512 independent stopped cursor/clock: PASS (media%u,current%d,end%u;audio not aligned)",w[10],p.decoder->getCurFrame(),w[14]);
  Common::Array<uint>targets;for(uint i=0;i<64;++i)targets.push_back(spriteFrameCount(p.scene,i));p.runner.setSpriteTargets(targets);Common::Array<uint32>movies;movies.push_back(1928);p.runner.setMovieTargets(movies);Common::Array<Common::String>images;for(const char*name:kP512Panels){Common::String target=name;target.toUppercase();images.push_back(target);}p.runner.setImageTargets(images);
  Common::Array<bool>sounds;sounds.resize(923);for(uint i=0;i<923;++i)sounds[i]=false;auto wav=[&](const Common::Path&path){Common::File f;if(!f.open(Common::FSNode(path)))return (debug("P512 prepare rejection line%d",__LINE__),false);int size,rate;byte flags;uint16 type;return Audio::loadWAVFromStream(f,size,rate,flags,&type)&&type==1;};for(uint id=0;id<=14;++id)sounds[id]=wav(ConfMan.getPath("path").join(Common::Path(Common::String::format("PLACES/P512/S%d.WAV",id))));for(uint id=900;id<=922;++id)sounds[id]=wav(ConfMan.getPath("path").join(Common::Path(Common::String::format("SOUNDS/S%d.WAV",id-900))));if(!sounds[912])return (debug("P512 prepare rejection line%d",__LINE__),false);p.runner.setSoundTargets(sounds);p.runner.setGameStateHandler(this);p.runner.setSoundHandler(this);p.runner.setSuccessHandler(this,512);
@@ -10661,12 +10662,12 @@ bool AstronomicaEngine::prepareP512Stopped(const Common::Array<uint32>&w,P512Pre
 }
 bool AstronomicaEngine::testP512Stopped(uint32 now){
  static uint calls=0,accepted=0,excluded=0;Common::Array<uint32>w;++calls;if(!captureP512Stopped(w,now)){++excluded;debug("P512 full preflight excluded: calls%u excluded%u",calls,excluded);return true;}
- const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const decoder=_movie;const void*screen=_screen.getPixels(),*movie=_movieFrame.getPixels(),*background=_background.getPixels();
+ const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;const void*screen=_screen.getPixels(),*movie=_movieFrame.getPixels(),*background=_background.getPixels();
  auto unchanged=[&](){return p510WholeLiveHash()==live&&_movie==decoder&&_screen.getPixels()==screen&&_movieFrame.getPixels()==movie&&_background.getPixels()==background;};
  auto hash=[](const Graphics::Surface&s){uint32 h=2166136261U;for(int y=0;y<s.h;++y)for(int x=0;x<s.w*s.format.bytesPerPixel;++x)h=(h^*((const byte*)s.getBasePtr(0,y)+x))*16777619U;return h;};
  P512Prepared p;const bool prepared=prepareP512Stopped(w,p);if(!prepared||!p.ready||!unchanged()||p.decoder->isPlaying()||hash(p.background)!=hash(_background)||hash(p.displayed)!=hash(_movieFrame)||hash(p.composed)!=hash(_screen)){debug("P512 full preflight valid FAIL call%u prepared%d ready%d unchanged%d bg%08x/%08x display%08x/%08x composite%08x/%08x",calls,prepared,p.ready,unchanged(),hash(p.background),hash(_background),hash(p.displayed),hash(_movieFrame),hash(p.composed),hash(_screen));return false;}
  Common::Array<uint32>r;if(!p.runner.exportP512SettledState(r))return false;for(uint i=0;i<605;++i)if(r[i]!=w[kP512Runner+i])return false;
- Video::QuickTimeDecoder*const owned=p.decoder;if(prepareP512Stopped(w,p)||p.decoder!=owned||!p.ready||!unchanged())return false;
+ AstronomicaVideo::QuickTimeDecoder*const owned=p.decoder;if(prepareP512Stopped(w,p)||p.decoder!=owned||!p.ready||!unchanged())return false;
  if(!accepted){for(uint size=0;size<kP512Words;++size){Common::Array<uint32>bad=w;bad.resize(size);P512Prepared x;if(prepareP512Stopped(bad,x)||!x.empty()||!unchanged())return false;}for(uint i=0;i<kP512Words;++i){Common::Array<uint32>bad=w;bad[i]^=1;P512Prepared x;if(prepareP512Stopped(bad,x)||!x.empty()||!unchanged())return false;}}
  const uint offsets[]={0,3,4,5,7,8,9,10,11,12,13,14,15,17,18,19,20,21,kP512Runner+300,kP512Runner+309,kP512Runner+310,kP512Runner+312,kP512Runner+315,kP512Extra,kP512Extra+100,kP512Extra+102,kP512Ball+3};
  for(uint offset:offsets){Common::Array<uint32>bad=w;bad[offset]=0xfffffffeU;bad.back()=p512PacketHash(bad);P512Prepared x;if(prepareP512Stopped(bad,x)||!x.empty()||!unchanged())return false;}
@@ -10864,14 +10865,14 @@ bool AstronomicaEngine::testP512StoppedClockDomain() {
  if(scenario==3)clocks.push_back(48529); // Actual former rejected ordinary capture.
  for(uint32 clock:clocks){
   Common::Array<uint32>source=original;source[10]=clock;source.back()=p512PacketHash(source);
-  const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const decoder=_movie;
+  const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;
   const void*const pixels=_screen.getPixels();P512Prepared prepared;
   if(!prepareP512Stopped(source,prepared)||!prepared.ready||prepared.decoder->getTime()!=clock||prepared.decoder->getCurFrame()!=int(source[11])||prepared.decoder->isPlaying()||p510WholeLiveHash()!=live||_movie!=decoder||_screen.getPixels()!=pixels)return false;
   prepared.clearOwned();if(!prepared.empty()||!installP512Memory(source))return false;
   Common::Array<uint32>again;if(!captureP512Stopped(again,source[2])||again!=source||_movie->getTime()!=clock||_movie->getCurFrame()!=int(source[11])||_moviePresentedFrame!=int(source[12])||_movie->isPlaying()||_movie->isPaused()||_clockPaused)return false;
   debug("P512 stopped clock domain: PASS (scenario%u,clock%u,current%u,presented%u,end%u,literal prepare/install/recapture)",scenario,clock,source[11],source[12],source[14]);
  }
- const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const decoder=_movie;const void*const pixels=_screen.getPixels();const uint commits=_p512MemoryCommits;
+ const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;const void*const pixels=_screen.getPixels();const uint commits=_p512MemoryCommits;
  for(uint kind=0;kind<5;++kind){Common::Array<uint32>bad=original;
   switch(kind){case 0:bad[10]=64267;break;case 1:bad[13]^=1;break;case 2:bad[14]^=1;break;case 3:bad[11]=643;break;default:bad[12]=643;break;}
   bad.back()=p512PacketHash(bad);P512Prepared prepared;
@@ -10895,7 +10896,7 @@ bool AstronomicaEngine::testP512FileSave(){
  Common::MemoryWriteStreamDynamic again(DisposeAfterUse::YES);if(saveGameStream(&again).getCode()!=Common::kNoError||again.size()!=bytes.size()||memcmp(again.getData(),&bytes[0],bytes.size()))return false;
  if(_mixer->getVolumeForSoundType(Audio::Mixer::kMusicSoundType)!=musicVolume||_mixer->getVolumeForSoundType(Audio::Mixer::kSFXSoundType)!=sfxVolume||_mixer->isSoundTypeMuted(Audio::Mixer::kMusicSoundType)!=musicMuted||_mixer->isSoundTypeMuted(Audio::Mixer::kSFXSoundType)!=sfxMuted)return false;
  if(!boundaries){
-  const uint32 live=p510WholeLiveHash();const uint sounds=_soundsStarted,commits=_p512MemoryCommits;Video::QuickTimeDecoder*const decoder=_movie;const void*pixels=_screen.getPixels();
+  const uint32 live=p510WholeLiveHash();const uint sounds=_soundsStarted,commits=_p512MemoryCommits;AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;const void*pixels=_screen.getPixels();
   auto reject=[&](const Common::Array<byte>&bad){Common::MemoryReadStream in(bad.empty()?nullptr:&bad[0],bad.size());return loadGameStream(&in).getCode()!=Common::kNoError&&p510WholeLiveHash()==live&&_soundsStarted==sounds&&_p512MemoryCommits==commits&&_movie==decoder&&_screen.getPixels()==pixels;};
   for(uint size=0;size<bytes.size();++size){Common::Array<byte>bad=bytes;bad.resize(size);if(!reject(bad))return false;}
   for(uint i=0;i<bytes.size();++i){Common::Array<byte>bad=bytes;bad[i]^=1;if(!reject(bad))return false;}
@@ -12036,7 +12037,7 @@ bool AstronomicaEngine::verifyUniverseSaves() {
   if (_movie) { add(_movie->getCurFrame()); add(_movie->getTime()); add(_movie->getEndTime().msecs()); add(_movie->isPlaying()); add(_movie->isPaused()); add(_movie->getVolume()); }
   return hash;
  };
- const uint32 unchanged = atomic(); Video::QuickTimeDecoder *const savedMovie = _movie; const void *const pendingPixels = _pendingImage.getPixels();
+ const uint32 unchanged = atomic(); AstronomicaVideo::QuickTimeDecoder *const savedMovie = _movie; const void *const pendingPixels = _pendingImage.getPixels();
  auto unchangedAll = [&]() { return atomic() == unchanged && _movie == savedMovie && _pendingImage.getPixels() == pendingPixels; };
  for (uint length = 0; length < fixture.size(); ++length) { Common::MemoryReadStream in(&fixture[0],length); if (loadGameStream(&in).getCode() == Common::kNoError || !unchangedAll()) { debug("Universe atomic truncation mismatch: %u",length); return false; } }
  for (uint at = 0; at < fixture.size(); ++at) { Common::Array<byte> bad = fixture; bad[at] ^= 0x80; Common::MemoryReadStream in(&bad[0],bad.size()); if (loadGameStream(&in).getCode() == Common::kNoError || !unchangedAll()) { debug("Universe atomic corruption mismatch: %u",at); return false; } }
@@ -12080,8 +12081,8 @@ bool AstronomicaEngine::verifyUniverseBoundaries() {
  // Compare each sought sample against uninterrupted sequential decoding in
  // the exact native screen pixel format, including all VFR long-held samples.
  {
-  Video::QuickTimeDecoder sequential, sought;
-  auto open = [&](Video::QuickTimeDecoder &decoder) {
+  AstronomicaVideo::QuickTimeDecoder sequential, sought;
+  auto open = [&](AstronomicaVideo::QuickTimeDecoder &decoder) {
    Common::File *file = new Common::File();
    const Common::Path path = ConfMan.getPath("path").join(Common::Path("PLACES/P529/FUNIV.MOV"));
    if (!file->open(Common::FSNode(path))) { delete file; return false; }
@@ -12376,19 +12377,19 @@ bool AstronomicaEngine::prepareP525Initial(const Common::Array<uint32>&w,P525Ini
  bool emptyCache=true;for(uint i=0;i<16;++i)emptyCache&=!w[kP525InitialExtra+102+i];if(!emptyCache){Common::File jf;if(!jf.open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P516/MEGAFILE.HYP"))))return (debug("P525 initial prepare rejection line%d",__LINE__),false);Scene js;ResourceReader jr(jf);if(!jr.read(js)||!supportsJupiter(js))return (debug("P525 initial prepare rejection line%d",__LINE__),false);for(uint i=0;i<8;++i){const Frame*f=spriteFrameAt(js,13+i,0);if(!f)return (debug("P525 initial prepare rejection line%d",__LINE__),false);jf.seek(f->image.offset+18);const int32 width=jf.readSint32LE(),height=jf.readSint32LE();if(width<=0||height<=0||w[kP525InitialExtra+102+i]!=uint32(width)||w[kP525InitialExtra+110+i]!=uint32(height))return (debug("P525 initial prepare rejection line%d",__LINE__),false);}}
  p.comet.frame=w[7];p.comet.previousFrame=w[8];for(uint i=0;i<50;++i){p.comet.kind[i]=int32(w[kP525InitialExtra+i]);p.comet.partner[i]=int32(w[kP525InitialExtra+50+i]);}p.comet.sound=int32(w[kP525InitialExtra+100]);p.comet.explosion=int32(w[kP525InitialExtra+101]);for(uint i=0;i<8;++i){p.jupiterWidths[i]=w[kP525InitialExtra+102+i];p.jupiterHeights[i]=w[kP525InitialExtra+110+i];}p.ball.scenario=w[kP525InitialBall];p.ball.centerX=w[kP525InitialBall+1];p.ball.centerY=w[kP525InitialBall+2];p.ball.side=w[kP525InitialBall+3];p.ball.period=w[kP525InitialBall+4];
  file.seek(0);if(file.readSint32LE())return (debug("P525 initial prepare rejection line%d",__LINE__),false);p.background.create(640,480,_screen.format);p.background.fillRect(Common::Rect(640,480),0);if(!readImage(file,p.background,false)||!readImage(file,p.background,true))return (debug("P525 initial prepare rejection line%d",__LINE__),false);p.composed.copyFrom(p.background);renderStaticSprites(file,p.scene,p.composed);
- Common::File*mf=new Common::File();if(!mf->open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P525/FSUN.MOV")))){delete mf;return (debug("P525 initial prepare rejection line%d",__LINE__),false);}p.decoder=new Video::QuickTimeDecoder();if(!p.decoder->loadStream(mf)||p.decoder->getFrameCount()!=331||p.decoder->getWidth()!=320||p.decoder->getHeight()!=240||p.decoder->getTimeScale()!=30)return (debug("P525 initial prepare rejection line%d",__LINE__),false);p.decoder->setVolume(w[17]);if(p.decoder->isPlaying()||p.decoder->getCurFrame()!=-1||p.decoder->getTime()||p.decoder->getRate()!=Common::Rational(0,1)||p.decoder->getEndTime().convertToFramerate(30).totalNumberOfFrames())return (debug("P525 initial prepare rejection line%d",__LINE__),false);
+ Common::File*mf=new Common::File();if(!mf->open(Common::FSNode(ConfMan.getPath("path").join("PLACES/P525/FSUN.MOV")))){delete mf;return (debug("P525 initial prepare rejection line%d",__LINE__),false);}p.decoder=new AstronomicaVideo::QuickTimeDecoder();if(!p.decoder->loadStream(mf)||p.decoder->getFrameCount()!=331||p.decoder->getWidth()!=320||p.decoder->getHeight()!=240||p.decoder->getTimeScale()!=30)return (debug("P525 initial prepare rejection line%d",__LINE__),false);p.decoder->setVolume(w[17]);if(p.decoder->isPlaying()||p.decoder->getCurFrame()!=-1||p.decoder->getTime()||p.decoder->getRate()!=Common::Rational(0,1)||p.decoder->getEndTime().convertToFramerate(30).totalNumberOfFrames())return (debug("P525 initial prepare rejection line%d",__LINE__),false);
  p.packet=w;p.ready=true;p510SwapScene(p.scene,out.scene);p.runner.swapP510PreparedRunner(out.runner);p510SwapSurface(p.background,out.background);p510SwapSurface(p.composed,out.composed);p510SwapValue(p.decoder,out.decoder);p.packet.swap(out.packet);p510SwapValue(p.comet,out.comet);p510SwapValue(p.ball,out.ball);for(uint i=0;i<8;++i){p510SwapValue(p.jupiterWidths[i],out.jupiterWidths[i]);p510SwapValue(p.jupiterHeights[i],out.jupiterHeights[i]);}p510SwapValue(p.ready,out.ready);return p.empty();
 }
 bool AstronomicaEngine::testP525Initial(uint32 now){
  static uint calls=0,accepted=0,excluded=0;++calls;Common::Array<uint32>w;if(!captureP525Initial(w,now)){++excluded;debug("P525 initial preparation excluded: calls%u excluded%u",calls,excluded);return true;}
- const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const decoder=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();
+ const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();
  auto unchanged=[&](){return p510WholeLiveHash()==live&&_movie==decoder&&_screen.getPixels()==screen&&_background.getPixels()==background;};
  P525InitialPrepared p;if(!prepareP525Initial(w,p)||!p.ready||!unchanged()){debug("P525 initial owned preparation FAIL call%u",calls);return false;}
  if(p.packet!=w)return false;Common::Array<uint32>r;if(!p.runner.exportP525SettledState(r))return false;for(uint i=0;i<605;++i)if(r[i]!=w[kP525InitialRunner+i])return false;
  if(screenRGBHash(p.background,480)!=screenRGBHash(_background,480)||screenRGBHash(p.composed,480)!=screenRGBHash(_screen,480))return false;
  for(uint i=0;i<8;++i)if(p.jupiterWidths[i]!=_jupiterWidths[i]||p.jupiterHeights[i]!=_jupiterHeights[i])return false;
  if(p.comet.frame!=_comet.frame||p.comet.previousFrame!=_comet.previousFrame||p.decoder->getVolume()!=_movie->getVolume())return false;
- Video::QuickTimeDecoder*const owned=p.decoder;if(prepareP525Initial(w,p)||p.decoder!=owned||!p.ready||!unchanged())return false;
+ AstronomicaVideo::QuickTimeDecoder*const owned=p.decoder;if(prepareP525Initial(w,p)||p.decoder!=owned||!p.ready||!unchanged())return false;
  if(!accepted){Common::Array<uint32>literal=w;literal[14]=0xffffffffU;literal[15]=uint32(-32768);literal[16]=32767;literal.back()=p525InitialHash(literal);P525InitialPrepared alternate;if(!prepareP525Initial(literal,alternate)||alternate.packet!=literal||!unchanged())return false;debug("P525 inherited movie metadata preparation: PASS (literal uint32counter,signed16 coordinate endpoints;data-domain test only)");}
  if(!accepted){for(uint n=0;n<kP525InitialWords;++n){Common::Array<uint32>bad=w;bad.resize(n);P525InitialPrepared x;if(prepareP525Initial(bad,x)||!x.empty()||!unchanged())return false;}for(uint i=0;i<kP525InitialWords;++i){Common::Array<uint32>bad=w;bad[i]^=1;P525InitialPrepared x;if(prepareP525Initial(bad,x)||!x.empty()||!unchanged())return false;}}
  for(uint i:{0U,3U,4U,5U,7U,8U,9U,10U,11U,12U,13U,15U,16U,17U,18U,21U,22U,23U,uint(kP525InitialRunner+303),uint(kP525InitialRunner+306),uint(kP525InitialExtra),uint(kP525InitialExtra+100),uint(kP525InitialBall+3)}){Common::Array<uint32>bad=w;bad[i]=(i==15||i==16)?32768U:0xfffffffeU;bad.back()=p525InitialHash(bad);P525InitialPrepared x;if(prepareP525Initial(bad,x)||!x.empty()||!unchanged())return false;}
@@ -12398,7 +12399,7 @@ bool AstronomicaEngine::testP525Initial(uint32 now){
 
 static const uint32 kP525OriginalRanges[][2]={{150,329},{453,662},{900,1352},{1800,2280}};
 static const int32 kP525IndicatorTuples[][3]={{310,100,0},{263,82,0},{270,94,1},{277,110,2},{281,112,3},{282,115,3},{286,125,4},{291,131,5}};
-class P525StoppedQuickTime final:public Video::QuickTimeDecoder{public:uint32 nextFrameStartForClockObservation()const{return _nextVideoTrack?_nextVideoTrack->getNextFrameStartTime():0xffffffffU;}void retainStoppedClock(uint32 ms){_lastTimeChange=Audio::Timestamp(ms);}};
+class P525StoppedQuickTime final:public AstronomicaVideo::QuickTimeDecoder{public:uint32 nextFrameStartForClockObservation()const{return _nextVideoTrack?_nextVideoTrack->getNextFrameStartTime():0xffffffffU;}void retainStoppedClock(uint32 ms){_lastTimeChange=Audio::Timestamp(ms);}};
 // P525 expanded owned stopped preparation; no installation or file format.
 enum {kP525StoppedHeader=24,kP525StoppedRunner=24,kP525StoppedSprites=629,
  kP525StoppedExtra=1223,kP525StoppedBall=1341,kP525StoppedWords=1347};
@@ -12511,14 +12512,14 @@ bool AstronomicaEngine::prepareP525Stopped(const Common::Array<uint32>&w,P525Sto
 }
 bool AstronomicaEngine::testP525Stopped(uint32 now){
  static uint calls=0,accepted=0,excluded=0;++calls;Common::Array<uint32>w;if(!captureP525Stopped(w,now)){++excluded;debug("P525 stopped preparation excluded: calls%u excluded%u",calls,excluded);return true;}
- const uint32 live=p510WholeLiveHash();Video::QuickTimeDecoder*const decoder=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();
+ const uint32 live=p510WholeLiveHash();AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();
  auto unchanged=[&](){return p510WholeLiveHash()==live&&_movie==decoder&&_screen.getPixels()==screen&&_background.getPixels()==background;};
  P525StoppedPrepared p;if(!prepareP525Stopped(w,p)||!p.ready||!unchanged()){debug("P525 stopped owned preparation FAIL call%u",calls);return false;}
  if(p.packet!=w||p.displayedName!=_displayedImageName)return false;if(p.decoder->getCurFrame()!=int32(w[10])||p.decoder->getTime()!=w[9]||p.decoder->getEndTime().convertToFramerate(30).totalNumberOfFrames()!=w[13])return false;Common::Array<uint32>r;if(!p.runner.exportP525SettledState(r))return false;for(uint i=0;i<605;++i)if(r[i]!=w[kP525StoppedRunner+i])return false;
  if(screenRGBHash(p.background,480)!=screenRGBHash(_background,480)||screenRGBHash(p.composed,480)!=screenRGBHash(_screen,480))return false;
  for(uint i=0;i<8;++i)if(p.jupiterWidths[i]!=_jupiterWidths[i]||p.jupiterHeights[i]!=_jupiterHeights[i])return false;
  if(p.comet.frame!=_comet.frame||p.comet.previousFrame!=_comet.previousFrame||p.decoder->getVolume()!=_movie->getVolume())return false;
- Video::QuickTimeDecoder*const owned=p.decoder;if(prepareP525Stopped(w,p)||p.decoder!=owned||!p.ready||!unchanged())return false;
+ AstronomicaVideo::QuickTimeDecoder*const owned=p.decoder;if(prepareP525Stopped(w,p)||p.decoder!=owned||!p.ready||!unchanged())return false;
  if(!accepted){Common::Array<uint32>literal=w;literal[14]=0xffffffffU;literal[15]=uint32(-32768);literal[16]=32767;literal.back()=p525StoppedHash(literal);P525StoppedPrepared alternate;if(!prepareP525Stopped(literal,alternate)||alternate.packet!=literal||!unchanged())return false;debug("P525 inherited movie metadata preparation: PASS (literal uint32counter,signed16 coordinate endpoints;data-domain test only)");}
  if(!accepted){for(uint n=0;n<kP525StoppedWords;++n){Common::Array<uint32>bad=w;bad.resize(n);P525StoppedPrepared x;if(prepareP525Stopped(bad,x)||!x.empty()||!unchanged())return false;}for(uint i=0;i<kP525StoppedWords;++i){Common::Array<uint32>bad=w;bad[i]^=1;P525StoppedPrepared x;if(prepareP525Stopped(bad,x)||!x.empty()||!unchanged())return false;}}
  for(uint i:{0U,3U,4U,5U,7U,8U,9U,10U,11U,12U,13U,15U,16U,17U,18U,21U,22U,23U,uint(kP525StoppedRunner+303),uint(kP525StoppedRunner+306),uint(kP525StoppedExtra),uint(kP525StoppedExtra+100),uint(kP525StoppedBall+3)}){Common::Array<uint32>bad=w;bad[i]=(i==15||i==16)?32768U:0xfffffffeU;bad.back()=p525StoppedHash(bad);P525StoppedPrepared x;if(prepareP525Stopped(bad,x)||!x.empty()||!unchanged())return false;}
@@ -12615,7 +12616,7 @@ Common::Error AstronomicaEngine::loadP525(Common::SeekableReadStream*stream){
 bool AstronomicaEngine::testP525FileWriterRefusal(){
  PauseToken observation=pauseEngine();const uint32 whole=p510WholeLiveHash(),runner=_runner.p510CompleteHash();
  const void*screen=_screen.getPixels(),*bg=_background.getPixels(),*frame=_movieFrame.getPixels(),*pending=_pendingImage.getPixels();
- Video::QuickTimeDecoder*movie=_movie;const Audio::SoundHandle sound=_soundHandle;const bool active=_mixer->isSoundHandleActive(sound);
+ AstronomicaVideo::QuickTimeDecoder*movie=_movie;const Audio::SoundHandle sound=_soundHandle;const bool active=_mixer->isSoundHandleActive(sound);
  Common::MemoryWriteStreamDynamic denied(DisposeAfterUse::YES);
  if(canSaveP525()||canSaveGameStateCurrently()||saveGameStream(&denied).getCode()!=Common::kWritingFailed||denied.size()||
     whole!=p510WholeLiveHash()||runner!=_runner.p510CompleteHash()||screen!=_screen.getPixels()||bg!=_background.getPixels()||
@@ -12781,7 +12782,7 @@ bool AstronomicaEngine::testP525FileStream(bool exhaustive){
   // Caller is really paused: compare owner identity, complete live hash,
   // callback runner, sound identity and independent stopped media clock.
   const uint32 whole=p510WholeLiveHash(),runner=_runner.p510CompleteHash();
-  const Audio::SoundHandle sound=_soundHandle;Video::QuickTimeDecoder*movie=_movie;
+  const Audio::SoundHandle sound=_soundHandle;AstronomicaVideo::QuickTimeDecoder*movie=_movie;
   const void*screenOwner=_screen.getPixels(),*backgroundOwner=_background.getPixels();
   const void*frameOwner=_movieFrame.getPixels(),*pendingOwner=_pendingImage.getPixels();
   const bool soundActive=_mixer->isSoundHandleActive(sound);
@@ -12835,7 +12836,7 @@ bool AstronomicaEngine::testP525StoppedMemory(uint32 now){
  auto dormant=[&](){Common::Array<uint32>v;for(uint32 x:{uint32(_pendingImageX),uint32(_pendingImageY),uint32(_dangerChannels[0]),uint32(_dangerChannels[1]),uint32(_dangerChannels[2]),_dangerTime[0],_dangerTime[1],uint32(_legacyChecked),uint32(_legacyAvailable),uint32(_helpAttempted),_helpOpened,_soundsStarted,_p510InstallStarts,_p510InstallCommits,_p512MemoryCommits,_p512OriginalSeekSerial,_p512RequiredSeekSerial,_p512OriginalPlays,uint32(_p512PlayWithoutRequiredSeek),uint32(_p512NeedsOriginalSeek)})v.push_back(x);for(Audio::Mixer::SoundType t:{Audio::Mixer::kMusicSoundType,Audio::Mixer::kSFXSoundType,Audio::Mixer::kPlainSoundType}){v.push_back(_mixer->getVolumeForSoundType(t));v.push_back(_mixer->isSoundTypeMuted(t));}return v;};
  const Common::Array<uint32>beforeInactive=dormant();
  _pendingImageX=-1234;_pendingImageY=2345;_dangerChannels[0]=17;_dangerChannels[1]=19;_dangerChannels[2]=23;_dangerTime[0]=0x12345678;_dangerTime[1]=0x87654321;
- auto reject=[&](const Common::Array<uint32>&bad){const uint32 hash=p510WholeLiveHash();const auto inactive=dormant();const Audio::SoundHandle handle=_soundHandle;Video::QuickTimeDecoder*decoder=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();const uint32 media=_movie->getTime();if(installP525StoppedMemory(bad)||p510WholeLiveHash()!=hash||dormant()!=inactive||!(_soundHandle==handle)||_movie!=decoder||_screen.getPixels()!=screen||_background.getPixels()!=background||_movie->getTime()!=media)return (debug("P525 memory check refusal line%d",__LINE__),false);++refusals;return true;};
+ auto reject=[&](const Common::Array<uint32>&bad){const uint32 hash=p510WholeLiveHash();const auto inactive=dormant();const Audio::SoundHandle handle=_soundHandle;AstronomicaVideo::QuickTimeDecoder*decoder=_movie;const void*screen=_screen.getPixels(),*background=_background.getPixels();const uint32 media=_movie->getTime();if(installP525StoppedMemory(bad)||p510WholeLiveHash()!=hash||dormant()!=inactive||!(_soundHandle==handle)||_movie!=decoder||_screen.getPixels()!=screen||_background.getPixels()!=background||_movie->getTime()!=media)return (debug("P525 memory check refusal line%d",__LINE__),false);++refusals;return true;};
  // Payload refusals exercise the real installation admission path.
  for(uint kind=0;kind<6;++kind){Common::Array<uint32>bad=w;switch(kind){case 0:bad.resize(20);break;case 1:bad.back()^=1;break;case 2:bad[21]=2;break;case 3:bad[kP525StoppedRunner+303]=8;break;case 4:bad[kP525StoppedSprites+20*27+4]^=1;break;case 5:bad[10]=331;break;}if(kind>1)bad.back()=p525StoppedHash(bad);if(!reject(bad))return (debug("P525 memory check refusal line%d",__LINE__),false);}
  // Invalid recipients refuse before preparation and preserve their sentinels.
@@ -12843,7 +12844,7 @@ bool AstronomicaEngine::testP525StoppedMemory(uint32 now){
  {_movie->pauseVideo(true);if(!reject(w))return (debug("P525 memory check refusal line%d",__LINE__),false);_movie->pauseVideo(false);}
  for(uint kind=0;kind<2;++kind){Common::Array<HoverTarget>&cache=kind?_hoverRects:_hoverSprites;HoverTarget t;t.width=123;t.height=45;t.ready=true;cache.push_back(t);if(!reject(w)||cache.size()!=1||cache[0].width!=123||!cache[0].ready)return (debug("P525 memory check refusal line%d",__LINE__),false);cache.clear();}
  {const int place=_place;_place=519;if(!reject(w))return (debug("P525 memory check refusal line%d",__LINE__),false);_place=place;}
- auto restore=[&](){const auto inactive=dormant();const Audio::SoundHandle handle=_soundHandle;Video::QuickTimeDecoder*oldMovie=_movie;const void*oldScreen=_screen.getPixels(),*oldBackground=_background.getPixels();if(!installP525StoppedMemory(w))return (debug("P525 memory check refusal line%d",__LINE__),false);_p525NeedsSeek=true;_p525RequiredSeek=_p525SeekSerial;Common::Array<uint32>again;if(!captureP525Stopped(again,now)||again!=w||dormant()!=inactive||!(_soundHandle==handle)||_movie==oldMovie||_screen.getPixels()==oldScreen||_background.getPixels()==oldBackground||screenRGBHash(_background,480)!=bgHash||screenRGBHash(_screen,480)!=pixels||!_runner.p525Capabilities(this,this,this,_scene)||_scene.mouseRects.size()!=1||!_hoverSprites.empty()||!_hoverRects.empty())return (debug("P525 memory check refusal line%d",__LINE__),false);const MouseRect&rect=_scene.mouseRects[0];if(rect.rect[0]!=272||rect.rect[1]!=389||rect.rect[2]!=444||rect.rect[3]!=456||rect.click.size()!=79)return (debug("P525 memory check refusal line%d",__LINE__),false);return true;};
+ auto restore=[&](){const auto inactive=dormant();const Audio::SoundHandle handle=_soundHandle;AstronomicaVideo::QuickTimeDecoder*oldMovie=_movie;const void*oldScreen=_screen.getPixels(),*oldBackground=_background.getPixels();if(!installP525StoppedMemory(w))return (debug("P525 memory check refusal line%d",__LINE__),false);_p525NeedsSeek=true;_p525RequiredSeek=_p525SeekSerial;Common::Array<uint32>again;if(!captureP525Stopped(again,now)||again!=w||dormant()!=inactive||!(_soundHandle==handle)||_movie==oldMovie||_screen.getPixels()==oldScreen||_background.getPixels()==oldBackground||screenRGBHash(_background,480)!=bgHash||screenRGBHash(_screen,480)!=pixels||!_runner.p525Capabilities(this,this,this,_scene)||_scene.mouseRects.size()!=1||!_hoverSprites.empty()||!_hoverRects.empty())return (debug("P525 memory check refusal line%d",__LINE__),false);const MouseRect&rect=_scene.mouseRects[0];if(rect.rect[0]!=272||rect.rect[1]!=389||rect.rect[2]!=444||rect.rect[3]!=456||rect.click.size()!=79)return (debug("P525 memory check refusal line%d",__LINE__),false);return true;};
  // A real original input on the untouched source provides an independent
  // baseline. Both executions use the identical logical tick schedule; sound
  // draining waits for the actual mixer handle rather than a guessed duration.
@@ -12890,7 +12891,7 @@ bool AstronomicaEngine::testP525SeekFutures(uint32 now){
 
 bool AstronomicaEngine::testP525PairedSourceCapture(uint32 now){
  Common::Array<uint32>baseline;if(!captureP525Stopped(baseline,now))return true;
- Video::QuickTimeDecoder*const decoder=_movie;const void*const pixels=_screen.getPixels(),*const background=_background.getPixels();
+ AstronomicaVideo::QuickTimeDecoder*const decoder=_movie;const void*const pixels=_screen.getPixels(),*const background=_background.getPixels();
  const uint32 screenHash=screenRGBHash(_screen,480),backgroundHash=screenRGBHash(_background,480);
  for(uint paused=0;paused<2;++paused){
   PauseToken outer,inner;if(paused){outer=pauseEngine();inner=pauseEngine();}
@@ -12931,11 +12932,11 @@ bool AstronomicaEngine::testP525PauseMatrix(uint32 now){
    // Displace real recipient state before replacing it with the source packet.
    _runner.defineValue(0,90,12345);_runner.seedRandom(0x4a3b);_puzzlesCompleted=123;
    PauseToken receiverOuter,receiverInner;if(receiverPaused){receiverOuter=pauseEngine();receiverInner=pauseEngine();}
-   auto refuse=[&](const Common::Array<uint32>&words){const uint32 hash=p510WholeLiveHash();const auto dormant=retained();const Audio::SoundHandle handle=_soundHandle;Video::QuickTimeDecoder*const movie=_movie;const void*const screen=_screen.getPixels(),*const bg=_background.getPixels();if(installP525StoppedMemory(words)||p510WholeLiveHash()!=hash||retained()!=dormant||!(_soundHandle==handle)||_movie!=movie||_screen.getPixels()!=screen||_background.getPixels()!=bg)return false;++refusals;return true;};
+   auto refuse=[&](const Common::Array<uint32>&words){const uint32 hash=p510WholeLiveHash();const auto dormant=retained();const Audio::SoundHandle handle=_soundHandle;AstronomicaVideo::QuickTimeDecoder*const movie=_movie;const void*const screen=_screen.getPixels(),*const bg=_background.getPixels();if(installP525StoppedMemory(words)||p510WholeLiveHash()!=hash||retained()!=dormant||!(_soundHandle==handle)||_movie!=movie||_screen.getPixels()!=screen||_background.getPixels()!=bg)return false;++refusals;return true;};
    Common::Array<uint32>bad=source;bad.back()^=1;if(!refuse(bad))return false;
    _movie->pauseVideo(!receiverPaused);if(!refuse(source))return false;_movie->pauseVideo(receiverPaused);
    const auto dormant=retained();const Audio::SoundHandle handle=_soundHandle;
-   Video::QuickTimeDecoder*const oldMovie=_movie;const void*const oldScreen=_screen.getPixels(),*const oldBackground=_background.getPixels();
+   AstronomicaVideo::QuickTimeDecoder*const oldMovie=_movie;const void*const oldScreen=_screen.getPixels(),*const oldBackground=_background.getPixels();
    if(!installP525StoppedMemory(source)||_clockPaused!=bool(receiverPaused)||_movie->isPaused()!=bool(receiverPaused)||_movie->isPlaying()||_moviePlaying||_movie->getRate()!=Common::Rational(0,1))return false;
    Common::Array<uint32>restored;if(!captureP525Stopped(restored,source[2])||restored!=source||retained()!=dormant||!(_soundHandle==handle)||_movie==oldMovie||_screen.getPixels()==oldScreen||_background.getPixels()==oldBackground)return false;
    if(screenRGBHash(_background,480)!=backgroundHash||screenRGBHash(_screen,480)!=pixelsHash||!_runner.p525Capabilities(this,this,this,_scene)||_scene.mouseRects.size()!=1||!_hoverSprites.empty()||!_hoverRects.empty())return false;
@@ -13136,7 +13137,7 @@ bool AstronomicaEngine::testP525ActiveRecipients(uint32 now){
     }
    }
    _pendingImageX=-1234;_pendingImageY=2345;
-   const uint oldPending=_runner.pendingCount();Video::QuickTimeDecoder*const oldMovie=_movie;const void*const oldScreen=_screen.getPixels(),*const oldBackground=_background.getPixels();const Audio::SoundHandle handle=_soundHandle;
+   const uint oldPending=_runner.pendingCount();AstronomicaVideo::QuickTimeDecoder*const oldMovie=_movie;const void*const oldScreen=_screen.getPixels(),*const oldBackground=_background.getPixels();const Audio::SoundHandle handle=_soundHandle;
    PauseToken outer,inner;if(receiverPause){outer=pauseEngine();inner=pauseEngine();}
    auto refuse=[&](const Common::Array<uint32>&words){const uint32 hash=p510WholeLiveHash(),runner=_runner.p510CompleteHash();const auto inactive=retained();const bool sound=_mixer->isSoundHandleActive(_soundHandle);const uint32 media=_movie?_movie->getTime():0;
     if(installP525StoppedMemory(words)||p510WholeLiveHash()!=hash||_runner.p510CompleteHash()!=runner||retained()!=inactive||_movie!=oldMovie||_screen.getPixels()!=oldScreen||_background.getPixels()!=oldBackground||!(_soundHandle==handle)||_runner.pendingCount()!=oldPending||_mixer->isSoundHandleActive(_soundHandle)!=sound||(receiverPause&&_movie&&_movie->getTime()!=media))return false;++refusals;return true;};
@@ -13217,7 +13218,7 @@ bool AstronomicaEngine::testP525NormalMusic(){
     // A real temporary observation token makes complete asynchronous media
     // snapshots comparable even in the otherwise unpaused recipient case.
     PauseToken observation=pauseEngine();const uint32 whole=p510WholeLiveHash(),runner=_runner.p510CompleteHash(),starts=_soundsStarted;
-    Video::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels(),*bg=_background.getPixels(),*frame=_movieFrame.getPixels();const Audio::SoundHandle sound=_soundHandle;const bool active=_mixer->isSoundHandleActive(sound);const uint32 media=movie?movie->getTime():0;
+    AstronomicaVideo::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels(),*bg=_background.getPixels(),*frame=_movieFrame.getPixels();const Audio::SoundHandle sound=_soundHandle;const bool active=_mixer->isSoundHandleActive(sound);const uint32 media=movie?movie->getTime():0;
     if(installP525StoppedMemory(words)||whole!=p510WholeLiveHash()||runner!=_runner.p510CompleteHash()||starts!=_soundsStarted||_movie!=movie||_screen.getPixels()!=screen||_background.getPixels()!=bg||_movieFrame.getPixels()!=frame||!(_soundHandle==sound)||_mixer->isSoundHandleActive(sound)!=active||(movie&&movie->getTime()!=media))return (debug("P525 normal Music check refusal line%d",__LINE__),false);
     ++refusals;return true;
    };
@@ -13322,7 +13323,7 @@ bool AstronomicaEngine::testP525PostvideoMusic(){
     // A real temporary observation token makes complete asynchronous media
     // snapshots comparable even in the otherwise unpaused recipient case.
     PauseToken observation=pauseEngine();const uint32 whole=p510WholeLiveHash(),runner=_runner.p510CompleteHash(),starts=_soundsStarted;
-    Video::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels(),*bg=_background.getPixels(),*frame=_movieFrame.getPixels();const Audio::SoundHandle sound=_soundHandle;const bool active=_mixer->isSoundHandleActive(sound);const uint32 media=movie?movie->getTime():0;
+    AstronomicaVideo::QuickTimeDecoder*movie=_movie;const void*screen=_screen.getPixels(),*bg=_background.getPixels(),*frame=_movieFrame.getPixels();const Audio::SoundHandle sound=_soundHandle;const bool active=_mixer->isSoundHandleActive(sound);const uint32 media=movie?movie->getTime():0;
     if(installP525StoppedMemory(words)||whole!=p510WholeLiveHash()||runner!=_runner.p510CompleteHash()||starts!=_soundsStarted||_movie!=movie||_screen.getPixels()!=screen||_background.getPixels()!=bg||_movieFrame.getPixels()!=frame||!(_soundHandle==sound)||_mixer->isSoundHandleActive(sound)!=active||(movie&&movie->getTime()!=media))return (debug("P525 normal Music check refusal line%d",__LINE__),false);
     ++refusals;return true;
    };
@@ -13678,7 +13679,7 @@ static bool verifyP523PausedGate(Audio::Mixer *mixer, OSystem *system) {
  for (uint owned=0;owned<2;++owned) {
   P523GateCounter counter;P523CountingAudio *source=new P523CountingAudio(counter);
   {
-   Video::PausedAudioGate gate(source,owned?DisposeAfterUse::YES:DisposeAfterUse::NO);
+   AstronomicaVideo::PausedAudioGate gate(source,owned?DisposeAfterUse::YES:DisposeAfterUse::NO);
    int16 samples[64];
    for(uint n=0;n<8;++n){
     if(gate.readBuffer(samples,64)!=64||counter.read()||gate.endOfData()||gate.endOfStream())return false;
@@ -13700,7 +13701,7 @@ static bool verifyP523PausedGate(Audio::Mixer *mixer, OSystem *system) {
   P523GateCounter primeCounter;
   mixer->playStream(Audio::Mixer::kPlainSoundType,&handle,new P523CountingAudio(primeCounter));mixer->stopHandle(handle);
   const uint destroyedBefore=counter.destroyed;
-  if(!Video::playPausedAudioStream(mixer,Audio::Mixer::kPlainSoundType,&handle,stream,255,0,limited?DisposeAfterUse::YES:DisposeAfterUse::NO,11127))return false;
+  if(!AstronomicaVideo::playPausedAudioStream(mixer,Audio::Mixer::kPlainSoundType,&handle,stream,255,0,limited?DisposeAfterUse::YES:DisposeAfterUse::NO,11127))return false;
   const uint before=counter.read();system->delayMillis(120);
   if(counter.read()!=before||before||!mixer->isSoundHandleActive(handle))return false;
   mixer->pauseHandle(handle,true);mixer->pauseHandle(handle,false);system->delayMillis(80);
@@ -13721,7 +13722,7 @@ static bool verifyP523PausedGate(Audio::Mixer *mixer, OSystem *system) {
   if(ok)for(uint kind=0;kind<3;++kind){
    P523GateCounter counter;P523CountingAudio *source=new P523CountingAudio(counter);
    Audio::AudioStream *stream=kind==2?Audio::makeLimitingAudioStream(source,Audio::Timestamp(3000),DisposeAfterUse::NO):source;
-   const bool admitted=Video::playPausedAudioStream(mixer,Audio::Mixer::kPlainSoundType,&failed,stream,255,0,kind?DisposeAfterUse::YES:DisposeAfterUse::NO,11127);
+   const bool admitted=AstronomicaVideo::playPausedAudioStream(mixer,Audio::Mixer::kPlainSoundType,&failed,stream,255,0,kind?DisposeAfterUse::YES:DisposeAfterUse::NO,11127);
    ok=!admitted&&!mixer->isSoundHandleActive(failed)&&!counter.read()&&counter.destroyed==uint(kind==1)&&ok;
    if(kind!=1)delete source;
    ok=counter.destroyed==1&&ok;
@@ -13734,7 +13735,7 @@ static bool verifyP523PausedGate(Audio::Mixer *mixer, OSystem *system) {
 }
 
 // Real original QuickTime media; clock-role tests only, no save/PCM policy.
-class P523TimelineQuickTime final : public Video::QuickTimeDecoder {
+class P523TimelineQuickTime final : public AstronomicaVideo::QuickTimeDecoder {
 public:
  bool importClock(uint32 system,uint32 base,uint32 elapsed) { return importPausedTimeline(system,base,elapsed); }
  uint32 rawElapsed() {

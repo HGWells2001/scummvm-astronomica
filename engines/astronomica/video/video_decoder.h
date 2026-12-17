@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef VIDEO_DECODER_H
-#define VIDEO_DECODER_H
+#ifndef ASTRONOMICA_VIDEO_DECODER_H
+#define ASTRONOMICA_VIDEO_DECODER_H
 
 #include "audio/mixer.h"
 #include "audio/timestamp.h"	// TODO: Move this to common/ ?
@@ -45,7 +45,7 @@ namespace Graphics {
 struct Surface;
 }
 
-namespace Video {
+namespace AstronomicaVideo {
 
 /**
  * Generic interface for video decoder classes.
@@ -1067,6 +1067,6 @@ protected:
 	uint32 getAudioTimelineOffset() const { return _audioRunningTimeOffset; }
 };
 
-} // End of namespace Video
+} // End of namespace AstronomicaVideo
 
 #endif

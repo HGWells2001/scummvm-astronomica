@@ -19,8 +19,8 @@
  *
  */
 
-#include "video/video_decoder.h"
-#include "video/paused_audio_gate.h"
+#include "astronomica/video/video_decoder.h"
+#include "astronomica/video/paused_audio_gate.h"
 
 #include "audio/audiostream.h"
 #include "audio/mixer.h" // for kMaxChannelVolume
@@ -29,7 +29,7 @@
 #include "common/file.h"
 #include "common/system.h"
 
-namespace Video {
+namespace AstronomicaVideo {
 
 VideoDecoder::VideoDecoder() {
 	_startTime = 0;
@@ -1132,4 +1132,4 @@ void VideoDecoder::eraseTrack(Track *track) {
 	}
 }
 
-} // End of namespace Video
+} // End of namespace AstronomicaVideo

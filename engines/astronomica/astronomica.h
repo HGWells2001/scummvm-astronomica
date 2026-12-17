@@ -5,7 +5,7 @@
 #include "engines/engine.h"
 #include "common/keyboard.h"
 #include "audio/mixer.h"
-namespace Video { class QuickTimeDecoder; }
+namespace AstronomicaVideo { class QuickTimeDecoder; }
 namespace Graphics { struct WinCursorGroup; }
 namespace Audio { class SeekableAudioStream; class AudioStream; }
 #include "graphics/surface.h"
@@ -203,7 +203,7 @@ private:
  bool verifyProbeBoundaries();
  bool verifyP522Puzzle();
  bool verifyP524Puzzle();
- Video::QuickTimeDecoder *_movie = nullptr;
+ AstronomicaVideo::QuickTimeDecoder *_movie = nullptr;
  Graphics::Surface _movieFrame;
  int _moviePresentedFrame = -1;
  uint32 _universeSegmentEnd = 0;
@@ -232,7 +232,7 @@ private:
  bool testP523NormalEntry();
 // Proposed private Engine declarations. Not a file schema or activation API.
 struct P523DetachedMedia {
- Video::QuickTimeDecoder*decoder=nullptr;
+ AstronomicaVideo::QuickTimeDecoder*decoder=nullptr;
  Graphics::Surface current,presented,background,composed;
  Common::Array<uint32>sourceHeader,sourceResumePlan,preparedResumePlan;
  uint32 independentPcmSample=0;
@@ -290,7 +290,7 @@ bool testP523PacketRecipients();
  bool verifyP510OrdinaryEntry();
  struct P510Prepared {
   Scene scene; ScriptRunner runner; Graphics::Surface background,displayed,composed;
-  Video::QuickTimeDecoder *decoder=nullptr; Common::Array<uint32>packet;bool ready=false;
+  AstronomicaVideo::QuickTimeDecoder *decoder=nullptr; Common::Array<uint32>packet;bool ready=false;
   P510Prepared()=default;
   P510Prepared(const P510Prepared&)=delete;P510Prepared&operator=(const P510Prepared&)=delete;
   P510Prepared(P510Prepared&&)=delete;P510Prepared&operator=(P510Prepared&&)=delete;
@@ -351,7 +351,7 @@ bool testP523PacketRecipients();
  bool verifySpectrumPuzzle();
  bool verifyMoveFrameCommand();
  struct P525InitialPrepared {
-  Scene scene;ScriptRunner runner;Graphics::Surface background,composed;Video::QuickTimeDecoder*decoder=nullptr;
+  Scene scene;ScriptRunner runner;Graphics::Surface background,composed;AstronomicaVideo::QuickTimeDecoder*decoder=nullptr;
   Common::Array<uint32>packet;CometMotion comet;BallMotion ball;int jupiterWidths[8]={},jupiterHeights[8]={};bool ready=false;
   P525InitialPrepared()=default;P525InitialPrepared(const P525InitialPrepared&)=delete;P525InitialPrepared&operator=(const P525InitialPrepared&)=delete;
   P525InitialPrepared(P525InitialPrepared&&)=delete;P525InitialPrepared&operator=(P525InitialPrepared&&)=delete;
@@ -361,7 +361,7 @@ bool testP523PacketRecipients();
  bool prepareP525Initial(const Common::Array<uint32>&w,P525InitialPrepared&out);
  bool testP525Initial(uint32 now);
  struct P525StoppedPrepared {
-  Scene scene;ScriptRunner runner;Graphics::Surface background,composed;Video::QuickTimeDecoder*decoder=nullptr;Audio::AudioStream*ambient=nullptr;
+  Scene scene;ScriptRunner runner;Graphics::Surface background,composed;AstronomicaVideo::QuickTimeDecoder*decoder=nullptr;Audio::AudioStream*ambient=nullptr;
   Common::Array<uint32>packet;Common::String displayedName;CometMotion comet;BallMotion ball;int jupiterWidths[8]={},jupiterHeights[8]={};bool ready=false;
   P525StoppedPrepared()=default;P525StoppedPrepared(const P525StoppedPrepared&)=delete;P525StoppedPrepared&operator=(const P525StoppedPrepared&)=delete;
   P525StoppedPrepared(P525StoppedPrepared&&)=delete;P525StoppedPrepared&operator=(P525StoppedPrepared&&)=delete;
@@ -433,7 +433,7 @@ bool testP523PacketRecipients();
  bool verifyP281PersistentFile();
  struct P512Prepared {
   Scene scene;ScriptRunner runner;Graphics::Surface background,displayed,composed;
-  Video::QuickTimeDecoder*decoder=nullptr;Audio::AudioStream*ambient=nullptr;Common::Array<uint32>packet;bool ready=false;
+  AstronomicaVideo::QuickTimeDecoder*decoder=nullptr;Audio::AudioStream*ambient=nullptr;Common::Array<uint32>packet;bool ready=false;
   P512Prepared()=default;P512Prepared(const P512Prepared&)=delete;P512Prepared&operator=(const P512Prepared&)=delete;
   P512Prepared(P512Prepared&&)=delete;P512Prepared&operator=(P512Prepared&&)=delete;
   Common::String displayedName;
